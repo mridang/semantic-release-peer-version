@@ -74,7 +74,7 @@ async function getLatestSemverTag(config: PluginConfig): Promise<string> {
  * ```
  */
 export async function verifyConditions(
-  config: PluginConfig,
+  settings: PluginConfig,
   context: VerifyConditionsContext,
   retries: number,
 ): Promise<void> {
