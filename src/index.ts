@@ -18,7 +18,7 @@ export type { PluginConfig } from './plugin-config.js';
 /**
  * The release type the commit analyzer can return.
  */
-export type ReleaseType = 'major' | 'minor' | 'patch';
+export type ReleaseType = 'major' | 'minor';
 
 /**
  * The preset the commit analyzer uses when none is configured.
