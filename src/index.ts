@@ -20,6 +20,11 @@ export type { PluginConfig } from './plugin-config.js';
  */
 export type ReleaseType = 'major' | 'minor' | 'patch';
 
+/**
+ * The preset the commit analyzer uses when none is configured.
+ */
+export const DEFAULT_PRESET = 'conventionalcommits';
+
 const require = createRequire(import.meta.url);
 
 /**
