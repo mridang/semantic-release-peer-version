@@ -133,7 +133,7 @@ export async function analyzeCommits(
   config: PluginConfig,
   context: AnalyzeContext,
   dryRun?: boolean,
-): Promise<ReleaseType | null> {
+): Promise<ReleaseType | null | undefined> {
   assertRepo(config.repo);
   const releaseType = await commitAnalyser(
     analyzerConfigOf(config, context.logger),
