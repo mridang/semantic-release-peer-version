@@ -16,7 +16,7 @@ export interface PluginConfig {
   /**
    * Optional GitHub token for authenticated API requests.
    */
-  readonly githubToken?: string;
+  readonly githubToken: string;
 
   /**
    * Optional configuration for the underlying commit analyzer. Defaults to
