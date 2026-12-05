@@ -126,6 +126,7 @@ function analyzerConfigOf(
 export async function analyzeCommits(
   config: PluginConfig,
   context: AnalyzeContext,
+  dryRun?: boolean,
 ): Promise<string | null> {
   assertRepo(config.repo);
   const releaseType = await commitAnalyser(
