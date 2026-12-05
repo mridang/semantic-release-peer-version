@@ -15,6 +15,11 @@ import type { BaseContext, VerifyConditionsContext } from 'semantic-release';
 
 export type { PluginConfig } from './plugin-config.js';
 
+/**
+ * The release type the commit analyzer can return.
+ */
+export type ReleaseType = 'major' | 'minor' | 'patch';
+
 const require = createRequire(import.meta.url);
 
 /**
