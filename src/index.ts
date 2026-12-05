@@ -48,7 +48,7 @@ async function getLatestSemverTag(config: PluginConfig): Promise<string> {
 }
 
 /**
- * Semantic-release `verifyConditions` step. Finds the latest semantic version
+ * Semantic-release `verifyConditions` hook. Finds the latest semantic version
  * tag in the upstream repository `config.repo`, so that a release fails early
  * when GitHub cannot be reached or the repository has no semver release. Its
  * major version is the cap that `analyzeCommits` enforces.
