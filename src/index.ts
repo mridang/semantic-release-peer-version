@@ -129,7 +129,7 @@ function analyzerConfigOf(
  * const releaseType = await analyzeCommits({ repo: 'cli/cli' }, context); // 'minor'
  * ```
  */
-export async function analyzeCommits(
+async function analyzeCommits(
   config: PluginConfig,
   context: AnalyzeContext,
   dryRun?: boolean,
