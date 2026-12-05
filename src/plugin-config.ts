@@ -22,7 +22,7 @@ export interface PluginConfig {
    * Optional configuration for the underlying commit analyzer. Defaults to
    * the `conventionalcommits` preset.
    */
-  readonly commitAnalyzerConfig?: unknown;
+  readonly commitAnalyzerConfig?: object | string;
 
   /**
    * Optional timeout for GitHub requests, in milliseconds.
