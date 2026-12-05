@@ -76,6 +76,7 @@ async function getLatestSemverTag(config: PluginConfig): Promise<string> {
 export async function verifyConditions(
   config: PluginConfig,
   context: VerifyConditionsContext,
+  retries: number,
 ): Promise<void> {
   assertRepo(config.repo);
   context.logger.log(`Checking latest semver tag in ${config.repo}…`);
