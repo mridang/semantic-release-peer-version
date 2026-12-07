@@ -9,11 +9,23 @@ import { analyzeCommits as commitAnalyser } from '@semantic-release/commit-analy
 import semver from 'semver';
 import { GitHubClient } from './github.js';
 import { assertRepo, customCommitAnalyzerConfig } from './plugin-config.js';
-import type { PluginConfig } from './plugin-config.js';
-import type { AnalyzeContext } from '@semantic-release/commit-analyzer';
-import type { BaseContext, VerifyConditionsContext } from 'semantic-release';
+import type { PeerVersionPluginConfig } from './plugin-config.js';
+import type {
+  AnalyzeCommitsContext,
+  BaseContext,
+  VerifyConditionsContext,
+} from 'semantic-release';
 
-export type { PluginConfig } from './plugin-config.js';
+export type { PeerVersionPluginConfig } from './plugin-config.js';
+export type {
+  AddChannelContext,
+  AnalyzeCommitsContext,
+  BaseContext,
+  PrepareContext,
+  PublishContext,
+  VerifyConditionsContext,
+  VerifyReleaseContext,
+} from 'semantic-release';
 
 const require = createRequire(import.meta.url);
 
@@ -21,9 +33,9 @@ const require = createRequire(import.meta.url);
  * Fetches up to the last 100 releases of the repository and returns the tag
  * of the highest semantic version among them (for example "v1.2.3" or
  * "1.3.0-beta.1"). Tags that are not valid semver are ignored.
- * @param config - The plugin configuration.
+ * @param pluginConfig - The plugin configuration.
  * @returns The highest semver-valid release tag.
- * @rejects {SemanticReleaseError} If the releases cannot be fetched or read
+ * @throws {SemanticReleaseError} If the releases cannot be fetched or read
  * (see {@link GitHubClient.listReleaseTags}), or none of the latest 100
  * releases has a valid semver tag.
  * @example
@@ -31,17 +43,19 @@ const require = createRequire(import.meta.url);
  * const tag = await getLatestSemverTag({ repo: 'cli/cli' }); // e.g. 'v2.40.0'
  * ```
  */
-async function getLatestSemverTag(config: PluginConfig): Promise<string> {
+async function getLatestSemverTag(
+  pluginConfig: PeerVersionPluginConfig,
+): Promise<string> {
   const tags = await new GitHubClient({
-    token: config.githubToken,
-  }).listReleaseTags(config.repo);
+    token: pluginConfig.githubToken,
+  }).listReleaseTags(pluginConfig.repo);
   const latest = tags
     .filter((tag) => semver.valid(tag) !== null)
     .toSorted(semver.rcompare)
     .at(0);
   if (latest === undefined) {
     throw new SemanticReleaseError(
-      `No valid semver release tags found among the latest 100 releases for ${config.repo}. Unable to determine the latest version.`,
+      `No valid semver release tags found among the latest 100 releases for ${pluginConfig.repo}. Unable to determine the latest version.`,
     );
   }
   return latest;
@@ -49,12 +63,12 @@ async function getLatestSemverTag(config: PluginConfig): Promise<string> {
 
 /**
  * Semantic-release `verifyConditions` step. Finds the latest semantic version
- * tag in the upstream repository `config.repo`, so that a release fails early
+ * tag in the upstream repository `pluginConfig.repo`, so that a release fails early
  * when GitHub cannot be reached or the repository has no semver release. Its
  * major version is the cap that `analyzeCommits` enforces.
  * The `githubToken` is only needed for private repositories or to avoid rate
  * limits.
- * @param config - The plugin configuration.
+ * @param pluginConfig - The plugin configuration.
  * @param context - The semantic-release context.
  * @throws {SemanticReleaseError} If `repo` is not configured, or the latest
  * tag cannot be determined.
@@ -64,12 +78,12 @@ async function getLatestSemverTag(config: PluginConfig): Promise<string> {
  * ```
  */
 export async function verifyConditions(
-  config: PluginConfig,
+  pluginConfig: PeerVersionPluginConfig,
   context: VerifyConditionsContext,
 ): Promise<void> {
-  assertRepo(config.repo);
-  context.logger.log(`Checking latest semver tag in ${config.repo}…`);
-  const latestTag = await getLatestSemverTag(config);
+  assertRepo(pluginConfig.repo);
+  context.logger.log(`Checking latest semver tag in ${pluginConfig.repo}…`);
+  const latestTag = await getLatestSemverTag(pluginConfig);
   const cap = semver.major(latestTag);
   context.logger.log(`Latest tag is "${latestTag}" → major cap = ${cap}.`);
 }
@@ -77,7 +91,7 @@ export async function verifyConditions(
 /**
  * The configuration for the underlying commit analyzer: the user's own, or the
  * `conventionalcommits` preset when none was given.
- * @param config - The plugin configuration.
+ * @param pluginConfig - The plugin configuration.
  * @param logger - The semantic-release logger.
  * @returns The configuration to hand to the commit analyzer.
  * @example
@@ -86,10 +100,10 @@ export async function verifyConditions(
  * ```
  */
 function analyzerConfigOf(
-  config: PluginConfig,
+  pluginConfig: PeerVersionPluginConfig,
   logger: BaseContext['logger'],
 ): object | string {
-  const custom = customCommitAnalyzerConfig(config);
+  const custom = customCommitAnalyzerConfig(pluginConfig);
   if (custom !== undefined) {
     logger.log('Using provided commitAnalyzerConfig for base analyzer.');
     return custom;
@@ -106,12 +120,12 @@ function analyzerConfigOf(
  * Semantic-release `analyzeCommits` step. Delegates to the standard commit
  * analyzer, then blocks a `major` release whose new major version would exceed
  * the major version of the latest release in the upstream repository
- * `config.repo`. Any other release type is returned untouched.
- * @param config - The plugin configuration.
+ * `pluginConfig.repo`. Any other release type is returned untouched.
+ * @param pluginConfig - The plugin configuration.
  * @param context - The semantic-release context.
  * @returns The release type (`major`, `minor`, `patch`), or null when no
  * release is warranted.
- * @rejects {SemanticReleaseError} If the next major version would exceed the
+ * @throws {SemanticReleaseError} If the next major version would exceed the
  * upstream major version, or the upstream cap cannot be determined.
  * @example
  * ```ts
@@ -119,12 +133,12 @@ function analyzerConfigOf(
  * ```
  */
 export async function analyzeCommits(
-  config: PluginConfig,
-  context: AnalyzeContext,
+  pluginConfig: PeerVersionPluginConfig,
+  context: AnalyzeCommitsContext,
 ): Promise<string | null> {
-  assertRepo(config.repo);
+  assertRepo(pluginConfig.repo);
   const releaseType = await commitAnalyser(
-    analyzerConfigOf(config, context.logger),
+    analyzerConfigOf(pluginConfig, context.logger),
     context,
   );
 
@@ -136,14 +150,15 @@ export async function analyzeCommits(
   }
 
   context.logger.log(
-    `Determining major version cap from upstream releases for ${config.repo} (in analyzeCommits).`,
+    `Determining major version cap from upstream releases for ${pluginConfig.repo} (in analyzeCommits).`,
   );
-  const latestTag = await getLatestSemverTag(config);
+  const latestTag = await getLatestSemverTag(pluginConfig);
   const cap = semver.major(latestTag);
   context.logger.log(
     `Latest upstream release tag is "${latestTag}" → upstream major cap = ${cap}.`,
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- semantic-release passes an empty lastRelease before the first release
   const next = semver.inc(context.lastRelease?.version ?? '0.0.0', 'major');
   if (next === null) {
     context.logger.log(
@@ -154,7 +169,7 @@ export async function analyzeCommits(
   const nextMajor = semver.major(next);
   if (nextMajor > cap) {
     throw new SemanticReleaseError(
-      `Blocked: next major version ${nextMajor} would exceed upstream major version cap of ${cap} (derived from upstream repo: ${config.repo}).`,
+      `Blocked: next major version ${nextMajor} would exceed upstream major version cap of ${cap} (derived from upstream repo: ${pluginConfig.repo}).`,
     );
   }
   context.logger.log(
