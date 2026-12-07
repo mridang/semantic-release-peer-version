@@ -7,7 +7,7 @@ import SemanticReleaseError from '@semantic-release/error';
 /**
  * Plugin configuration, as given in the semantic-release config.
  */
-export interface PluginConfig {
+export interface PeerVersionPluginConfig {
   /**
    * GitHub repository in the form `owner/repo`.
    */
@@ -39,7 +39,7 @@ export interface PluginConfig {
  * ```
  */
 export function customCommitAnalyzerConfig(
-  config: PluginConfig,
+  config: PeerVersionPluginConfig,
 ): object | string | undefined {
   const { commitAnalyzerConfig } = config;
   if (typeof commitAnalyzerConfig === 'string') {

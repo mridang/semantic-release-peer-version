@@ -457,7 +457,7 @@ export interface RequestOptions {
  * @param init - Method, headers and body.
  * @param options - Timeouts, retries and, for tests, the connections.
  * @returns The status and decoded body.
- * @rejects {Error} If the network call fails after the allowed attempts. The message
+ * @throws {Error} If the network call fails after the allowed attempts. The message
  * names the host and never contains the URL, headers or body.
  * @example
  * ```ts
@@ -751,7 +751,7 @@ export class GitHubClient {
    * to a renamed repository on the same origin is followed.
    * @param repo - The repository, as `owner/repo`.
    * @returns The tag name of every release, drafts and pre-releases included.
-   * @rejects {SemanticReleaseError} If `repo` is not `owner/name`, on a network
+   * @throws {SemanticReleaseError} If `repo` is not `owner/name`, on a network
    * failure, an HTTP error status, a redirect that is not followed, or a
    * response that is not a list of releases with a `tag_name` each.
    * @example
