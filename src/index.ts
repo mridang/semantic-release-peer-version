@@ -132,7 +132,7 @@ function analyzerConfigOf(
  * const releaseType = await analyzeCommits({ repo: 'cli/cli' }, context); // 'minor'
  * ```
  */
-export async function analyzeCommits(
+export async function analyzeCommitsStep(
   pluginConfig: PeerVersionPluginConfig,
   context: AnalyzeCommitsContext,
 ): Promise<string | null> {
@@ -178,4 +178,4 @@ export async function analyzeCommits(
   return releaseType;
 }
 
-export default { verifyConditions, analyzeCommits } as const;
+export default { verifyConditions, analyzeCommits: analyzeCommitsStep } as const;
