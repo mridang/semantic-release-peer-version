@@ -1,113 +1,21 @@
 /**
- * @file Tests for the plugin steps, against the real API when it allows.
+ * @file Tests for the plugin steps.
  */
 
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-// eslint-disable-next-line e18e/ban-dependencies -- the tests use the same semver parser as the plugin; verkit is not a drop-in replacement
-import semver from 'semver';
-import { isRecord, stringAt } from '../src/utils/object.js';
 // noinspection ES6PreferShortImport
 import plugin, { analyzeCommits, verifyConditions } from '../src/index.js';
 import { GitHubClient } from '../src/github.js';
 import { commit, stepContext } from './utils/context.js';
 
-/** The message for a major release that has no matching tag. */
-const BLOCKED_NEXT_MAJOR = /Blocked: next major/u;
 /** The message when no release tag is valid semver. */
 const NO_VALID_TAGS = /No valid semver release tags/u;
 /** The log line that names the default commit preset. */
 const DEFAULT_PRESET_NOTICE =
   /defaulting to \{ preset: "conventionalcommits" \}/u;
 
-jest.setTimeout(30_000);
-
 afterEach(() => {
   jest.restoreAllMocks();
-});
-
-const token = process.env.GITHUB_TOKEN;
-
-/**
- * How many more requests GitHub will accept from this machine. The rate limit
- * endpoint is not itself counted.
- * @returns The remaining requests, or 0 when it cannot be read.
- * @example
- * ```ts
- * const left = await remainingRequests(); // e.g. 60 without a token
- * ```
- */
-const remainingRequests = async (): Promise<number> => {
-  const response = await fetch('https://api.github.com/rate_limit', {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  }).catch(() => undefined);
-  const body: unknown = await response?.json().catch(() => undefined);
-  const resources = isRecord(body) ? body.resources : undefined;
-  const core = isRecord(resources) ? resources.core : undefined;
-  const remaining = isRecord(core) ? core.remaining : undefined;
-  return typeof remaining === 'number' ? remaining : 0;
-};
-
-// The real-API tests would only fail on a spent rate limit, so skip them then.
-const remaining = await remainingRequests();
-if (remaining < 10) {
-  console.warn(
-    `Skipping the real-API tests: GitHub allows only ${remaining} more requests (set GITHUB_TOKEN to raise the limit) or could not be reached.`,
-  );
-}
-const integration = remaining >= 10 ? describe : describe.skip;
-
-integration('Integration: block-major plugin hooks', () => {
-  it('verifyConditions() reads the real latest semver tag', async () => {
-    const { context, lines } = stepContext();
-
-    await verifyConditions({ repo: 'cli/cli', githubToken: token }, context);
-    const res = await fetch(
-      `https://api.github.com/repos/cli/cli/tags?per_page=1`,
-      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
-    );
-    const tags: unknown = await res.json();
-    const name =
-      Array.isArray(tags) && isRecord(tags[0])
-        ? stringAt(tags[0], 'name')
-        : undefined;
-    expect(name).toBeDefined();
-    expect(lines.join('\n')).toContain(
-      `major cap = ${semver.major(name ?? '')}.`,
-    );
-  });
-
-  it('analyzeCommits() yields "major" for a breaking change when under cap', async () => {
-    const { context } = stepContext({
-      lastRelease: { version: '1.2.3' },
-      commits: [commit('feat!: this is breaking')],
-    });
-
-    expect(
-      await analyzeCommits({ repo: 'cli/cli', githubToken: token }, context),
-    ).toBe('major');
-  });
-
-  it('analyzeCommits() blocks a major bump if cap is too low', async () => {
-    const { context } = stepContext({
-      lastRelease: { version: '2.0.0' },
-      commits: [commit('feat!: another break')],
-    });
-
-    await expect(
-      analyzeCommits({ repo: 'cli/cli', githubToken: token }, context),
-    ).rejects.toThrow(BLOCKED_NEXT_MAJOR);
-  });
-
-  it('analyzeCommits() passes through non-major bump', async () => {
-    const { context } = stepContext({
-      lastRelease: { version: '3.0.0' },
-      commits: [commit('fix: update README')],
-    });
-
-    expect(
-      await analyzeCommits({ repo: 'cli/cli', githubToken: token }, context),
-    ).toBe('patch');
-  });
 });
 
 describe('plugin steps with the GitHub client stubbed', () => {
@@ -198,12 +106,15 @@ describe('plugin steps with the GitHub client stubbed', () => {
       );
     });
 
-    it('does not call GitHub for a minor bump', async () => {
+    it.each([
+      ['minor', 'feat: add'],
+      ['patch', 'fix: update README'],
+    ])('does not call GitHub for a %s bump', async (releaseType, header) => {
       const list = upstream(['v1.0.0']);
 
-      expect(
-        await analyzeCommits({ repo: 'o/r' }, make('feat: add').context),
-      ).toBe('minor');
+      expect(await analyzeCommits({ repo: 'o/r' }, make(header).context)).toBe(
+        releaseType,
+      );
       expect(list).not.toHaveBeenCalled();
     });
 

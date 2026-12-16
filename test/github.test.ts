@@ -140,6 +140,45 @@ describe('GitHubClient.listReleaseTags', () => {
     });
   });
 
+  it('reads the tag names out of a full releases response', async () => {
+    const release = (
+      id: number,
+      tag: string,
+      flags: { draft: boolean; prerelease: boolean },
+    ) => ({
+      url: `${API}/repos/o/r/releases/${id}`,
+      html_url: `https://github.com/o/r/releases/tag/${tag}`,
+      id,
+      author: { login: 'octocat', id: 1, type: 'User' },
+      node_id: `RE_${id}`,
+      tag_name: tag,
+      target_commitish: 'trunk',
+      name: `Release ${tag}`,
+      ...flags,
+      immutable: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      published_at: flags.draft ? null : '2026-01-01T00:00:00Z',
+      assets: [{ id: 2, name: 'checksums.txt', size: 128 }],
+      tarball_url: null,
+      zipball_url: null,
+      body: null,
+      reactions: { total_count: 3 },
+      mentions_count: 1,
+    });
+    const { agent } = mockReleases({
+      body: [
+        release(3, 'v2.1.0', { draft: true, prerelease: false }),
+        release(2, 'v2.0.0-rc.1', { draft: false, prerelease: true }),
+        release(1, 'v1.9.0', { draft: false, prerelease: false }),
+      ],
+    });
+
+    await expect(
+      new GitHubClient({ agent }).listReleaseTags('o/r'),
+    ).resolves.toEqual(['v2.1.0', 'v2.0.0-rc.1', 'v1.9.0']);
+  });
+
   it('sends the token as a bearer credential when one is given', async () => {
     const { agent, seen } = mockReleases({});
 
